@@ -763,6 +763,7 @@
       color: var(--red);
       font-weight: 600;
     }
+    .cinewow-title-info { display: block; margin-top: 4px; font-weight: 700; color: var(--ink); }
     .cinewow-title-date-promo {
       color: var(--muted);
       font-weight: 400;
@@ -1586,7 +1587,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeFeatureModal();
         <div class="cinewow-card-media">${imgTag}</div>
         <div class="cinewow-card-body">
           <div class="cinewow-card-title">${esc(f.title)}</div>
-          <div class="cinewow-title-meta">${metaParts.join(' · ')}${dates?`<span class="cinewow-title-date">Disponibile dal ${esc(dates.disponibile)}</span><span class="cinewow-title-date cinewow-title-date-promo">Promuovibile dal ${esc(dates.promuovibile)}</span>`:''}</div>
+          <div class="cinewow-title-meta">${metaParts.join(' · ')}${f.duration||f.rating?`<span class="cinewow-title-info">${[f.duration?Math.floor(f.duration/60)+'h'+String(f.duration%60).padStart(2,'0'):'',esc(f.rating)].filter(Boolean).join(' · ')}</span>`:''}${dates?`<span class="cinewow-title-date">Disponibile dal ${esc(dates.disponibile)}</span><span class="cinewow-title-date cinewow-title-date-promo">Promuovibile dal ${esc(dates.promuovibile)}</span>`:''}</div>
         </div>
       </a>`;
     }).join('');

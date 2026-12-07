@@ -282,6 +282,7 @@
       font-weight: 600;
       white-space: nowrap;
     }
+    .cinewow-title-info { display: block; margin-top: 4px; font-weight: 700; color: var(--ink); }
     .cinewow-title-date-promo {
       color: var(--muted);
       font-weight: 400;
@@ -306,13 +307,14 @@
 
   <main>
     <div class="page-eyebrow">Film consigliati</div>
-    <h1>Tutti i film <span class="accent">disponibili Open Air.</span></h1>
-    <p class="page-sub">L'intero catalogo dei titoli che possiamo proiettare all'aperto, con la data da cui ciascuno è disponibile.</p>
+    <h1>Tutti i film <span class="accent">disponibili.</span></h1>
+    <p class="page-sub">Per ogni film sono indicate la data di disponibilità per la programmazione e la data a partire dalla quale è autorizzata la promozione pubblica.</p>
 
     <div class="rights-notice">
-      <p>La disponibilità dei diritti film è vincolata all'accettazione da parte del distributore del film, e pertanto dovrà essere da noi verificata per ogni titolo, data e luogo proposto.</p>
-      <p>I film elencati doppiati sono disponibili anche nella versione linguistica originale, spesso con sottotitoli.</p>
-      <p>Vi daremo conferma o meno della loro disponibilità solo dopo averci comunicato la vostra richiesta.</p>
+      <p>La disponibilità dei diritti di ciascun film è soggetta all’autorizzazione del relativo distributore e deve pertanto essere verificata caso per caso, in funzione del titolo, della data e del luogo di programmazione proposti.</p>
+      <p>L’elenco dei film viene aggiornato settimanalmente, ma le disponibilità possono variare nel corso del tempo.</p>
+      <p>I film indicati in versione doppiata sono generalmente disponibili anche nella lingua originale, spesso con sottotitoli.</p>
+      <p>La conferma definitiva della disponibilità e delle condizioni di programmazione vi verrà comunicata esclusivamente a seguito della ricezione della vostra richiesta.</p>
     </div>
 
     <div class="film-filters">
@@ -320,8 +322,9 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         <input type="text" id="filmSearch" placeholder="Cerca per titolo…" autocomplete="off">
       </div>
+      <button type="button" class="filter-chip active" id="filterSeason" aria-pressed="true">Stagione più recente</button>
+      <button type="button" class="filter-chip" id="filterAll" aria-pressed="false">Tutti</button>
       <button type="button" class="filter-chip" id="filterCinewow">Cinewow Arthouse</button>
-      <button type="button" class="filter-chip" id="filterSeason">Stagione più recente</button>
       <div id="filmCount" class="film-count"></div>
     </div>
 
@@ -379,7 +382,7 @@ function renderFilmCards(films){
       <div class="cinewow-card-media">${imgTag}</div>
       <div class="cinewow-card-body">
         <div class="cinewow-card-title">${esc(f.title)}</div>
-        <div class="cinewow-title-meta">${metaParts.join(' · ')}${dates?`<span class="cinewow-title-date">Disponibile dal ${esc(dates.disponibile)}</span><span class="cinewow-title-date cinewow-title-date-promo">Promuovibile dal ${esc(dates.promuovibile)}</span>`:''}</div>
+        <div class="cinewow-title-meta">${metaParts.join(' · ')}${f.duration||f.rating?`<span class="cinewow-title-info">${[f.duration?Math.floor(f.duration/60)+'h'+String(f.duration%60).padStart(2,'0'):'',esc(f.rating)].filter(Boolean).join(' · ')}</span>`:''}${dates?`<span class="cinewow-title-date">Disponibile dal ${esc(dates.disponibile)}</span><span class="cinewow-title-date cinewow-title-date-promo">Promuovibile dal ${esc(dates.promuovibile)}</span>`:''}</div>
       </div>
     </a>`;
   }).join('');
@@ -406,13 +409,13 @@ function currentSeasonRange(){
     const allFilms=snap.docs.map(d=>({id:d.id,...d.data()}))
       .filter(f=>f.openAir===true&&f.title)
       .sort((a,b)=>(b.release||'').localeCompare(a.release||''));
-    renderFilmCards(allFilms);
-
     const searchInput=document.getElementById('filmSearch');
     const cinewowChip=document.getElementById('filterCinewow');
     const seasonChip=document.getElementById('filterSeason');
+    const allChip=document.getElementById('filterAll');
     const season=currentSeasonRange();
-    const state={cinewow:false,season:false};
+    // All'apertura: solo la stagione più recente; "Tutti" apre l'intero catalogo
+    const state={cinewow:false,season:true};
 
     function applyFilters(){
       const q=searchInput?searchInput.value.trim().toLowerCase():'';
@@ -429,11 +432,17 @@ function currentSeasonRange(){
       cinewowChip.classList.toggle('active',state.cinewow);
       applyFilters();
     });
-    if(seasonChip)seasonChip.addEventListener('click',()=>{
-      state.season=!state.season;
-      seasonChip.classList.toggle('active',state.season);
+    function setSeason(on){
+      state.season=on;
+      [[seasonChip,on],[allChip,!on]].forEach(([chip,att])=>{
+        chip.classList.toggle('active',att);
+        chip.setAttribute('aria-pressed',att);
+      });
       applyFilters();
-    });
+    }
+    seasonChip.addEventListener('click',()=>setSeason(true));
+    allChip.addEventListener('click',()=>setSeason(false));
+    applyFilters();
   }catch(e){
     console.error(e);
     el.innerHTML='<p style="color:var(--muted);font-size:.9rem">Impossibile caricare i film al momento.</p>';

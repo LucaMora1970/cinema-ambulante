@@ -182,10 +182,10 @@
       border: 1px solid var(--line);
       border-radius: 12px;
     }
-    .avail-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-    .avail-row + .avail-row { margin-top: 8px; }
+    .avail-row { display: flex; flex-direction: column; gap: 3px; }
+    .avail-row + .avail-row { margin-top: 12px; }
     .avail-label { font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-    .avail-value { font-size: .85rem; font-weight: 700; color: var(--red); text-align: right; }
+    .avail-value { font-size: .85rem; font-weight: 700; color: var(--red); }
     .avail-row.promo .avail-value { color: var(--muted); font-weight: 600; }
 
     .book-btn {
@@ -206,6 +206,12 @@
     .plot { font-size: .9rem; color: var(--ink); opacity: .9; line-height: 1.65; }
     .credits { font-size: .82rem; color: var(--muted); }
     .credits b { color: var(--ink); font-weight: 700; }
+
+    #foto h2 { margin-top: 28px; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .gallery img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; cursor: zoom-in; }
+    .lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out; }
+    .lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }
 
     .trailer-wrap {
       position: relative; width: 100%; aspect-ratio: 16/9;
@@ -290,7 +296,7 @@ function render(f){
       <div class="scrim"></div>
       <div class="hero-content">
         <div class="title">${esc(f.title)}</div>
-        <div class="meta">${dStr?`<span>${dStr}</span>`:''}</div>
+        <div class="meta">${dStr?`<span>${dStr}</span>`:''}${f.version?`<span>${esc(f.version)}</span>`:''}${f.rating?`<span>${esc(f.rating)}</span>`:''}</div>
       </div>
     </div>
     <main>
@@ -307,9 +313,37 @@ function render(f){
           ${credits?`<h2>Cast &amp; regia</h2>${credits}`:''}
           ${plot?`<h2>Trama</h2><div class="plot">${esc(plot)}</div>`:''}
           ${f.trailer?`<h2>Trailer</h2><div class="trailer-wrap"><iframe src="https://www.youtube.com/embed/${esc(f.trailer)}" title="Trailer" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`:''}
+          <div id="foto"></div>
         </div>
       </div>
     </main>`;
+  renderFoto(f);
+}
+
+// Foto sotto il trailer: immagine di sfondo del film + foto TMDB, se ci sono
+const TMDB_API_KEY='311ff7247664eb7804d555d57be08219';
+async function renderFoto(f){
+  let extra=[];
+  if(f.tmdbId){
+    try{
+      const res=await fetch(`https://api.themoviedb.org/3/movie/${encodeURIComponent(f.tmdbId)}/images?api_key=${TMDB_API_KEY}`);
+      if(res.ok){
+        const own=f.backdrop?f.backdrop.split('/').pop():'';
+        extra=((await res.json()).backdrops||[]).filter(b=>b.file_path&&b.file_path.slice(1)!==own).slice(0,6).map(b=>'https://image.tmdb.org/t/p/w780'+b.file_path);
+      }
+    }catch(e){}
+  }
+  const pics=[f.backdrop,...extra].filter(Boolean).slice(0,6);
+  const box=document.getElementById('foto');
+  if(!box||!pics.length)return;
+  box.innerHTML=`<h2>Foto</h2><div class="gallery">${pics.map(u=>`<img src="${esc(tmdbSize(u,'w300'))}" data-full="${esc(tmdbSize(u,'w1280'))}" alt="Foto di ${esc(f.title)}" loading="lazy">`).join('')}</div>`;
+  box.querySelectorAll('img').forEach(img=>img.addEventListener('click',()=>{
+    const lb=document.createElement('div');
+    lb.className='lightbox';
+    lb.innerHTML=`<img src="${esc(img.dataset.full)}" alt="">`;
+    lb.addEventListener('click',()=>lb.remove());
+    document.body.appendChild(lb);
+  }));
 }
 
 async function init(){
