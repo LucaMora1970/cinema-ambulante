@@ -14,12 +14,10 @@
   <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-16x16.png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 
-  <!-- Stessa pagina di disponibilita.html, versione a sfondo chiaro —
-       stesso calendario e stessa logica di disponibilità già in uso in
-       index.html (sezione #disponibilita) e richiedi.html — nessuna nuova
-       regola Firestore, oaSlots/bookings sono già "allow read: if true"
-       (vedi firestore.rules in cinemanager-core). Da rimuovere quando il
-       nuovo sito sarà pubblicato -->
+  <!-- Pagina con il solo calendario delle date libere, da collegare anche
+       da siti esterni. Ogni data porta a richiedi.html?data=AAAA-MM-GG.
+       Stessa logica di disponibilità di index.html (sezione #disponibilita)
+       e richiedi.html -->
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 
@@ -130,9 +128,7 @@
     .day-tab .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
     .day-tab .hour { display: block; margin-top: 4px; font-size: .62rem; font-weight: 600; color: var(--amber); letter-spacing: normal; }
     .day-tab:hover { border-color: var(--red); }
-    /* Celle giorno: solo visualizzazione, non più un link verso richiedi.html */
-    .day-tab.day-static { cursor: default; }
-    .day-tab.day-static:hover { border-color: var(--line); }
+    .book-btn { display: inline-block; margin-top: 28px; background: var(--red); color: #fff; font-weight: 800; font-size: .9rem; padding: 14px 22px; border-radius: 10px; }
     .day-tab.active-month { border-color: var(--red); background: var(--red); color: var(--surf); }
     .day-tab.active-month .num { color: var(--surf); }
 
@@ -178,8 +174,9 @@
   <main>
     <div class="eyebrow">Disponibilità</div>
     <h1>Date libere<br><span class="accent">e prenotabili.</span></h1>
-    <p class="section-sub">Le date non disponibili non sono mostrate. L'orario indicato corrisponde all'inizio possibile della proiezione, che richiede condizioni di oscurità.</p>
+    <p class="section-sub">Le date non disponibili non sono mostrate. L'orario indicato corrisponde all'inizio possibile della proiezione, che richiede condizioni di oscurità. <strong>Clicca su una data per richiederla.</strong></p>
     <div id="homeDataWrap"><div id="homeDataMonths"></div></div>
+    <a class="book-btn" href="richiedi.html" target="_top">Richiedi una serata →</a>
   </main>
 
 <script type="module">
@@ -303,9 +300,9 @@ function renderDataMonths(){
   const activeDays=months[_activeMonthIdx].days;
   const dayTabs=activeDays.map(x=>{
     const dots='<span class="dot"></span>'.repeat(x.av.dots||1);
-    return `<div class="day-tab day-static" title="${esc(x.av.label||'')} — dalle ${esc(startTimeLabel(x.dateStr))}">
+    return `<a class="day-tab" href="richiedi.html?data=${x.dateStr}" target="_top" draggable="false" title="${esc(x.av.label||'')} — dalle ${esc(startTimeLabel(x.dateStr))}: richiedi questa data">
       <span>${x.dow}</span><span class="num">${x.dayNum}</span><span class="dots">${dots}</span><span class="hour">${esc(startTimeLabel(x.dateStr))}</span>
-    </div>`;
+    </a>`;
   }).join('');
   wrap.innerHTML=
     `<div class="day-tabs-scroll" id="monthScroll">${monthTabs}</div>`
